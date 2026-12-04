@@ -152,8 +152,8 @@ export function toSarif(findings: Finding[], options: SarifExportOptions = {}): 
         tool: {
           driver: {
             name: 'PostProbe',
-            version: options.toolVersion ?? '0.1.0',
-            informationUri: 'https://github.com/postprobe/postprobe',
+            version: options.toolVersion ?? '1.0.0',
+            informationUri: 'https://github.com/amramd/postprobe',
             rules,
           },
         },

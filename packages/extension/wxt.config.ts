@@ -9,7 +9,7 @@ export default defineConfig({
   manifest: {
     name: 'PostProbe',
     description: 'Deterministic AST-driven postMessage security auditing workbench',
-    version: '0.1.0',
+    version: '1.0.0',
     permissions: ['storage', 'webRequest', 'tabs'],
     host_permissions: ['<all_urls>'],
     icons: {

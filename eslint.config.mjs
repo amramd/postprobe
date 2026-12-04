@@ -32,7 +32,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['benchmarks/**/*.mjs', '*.mjs'],
+    files: ['benchmarks/**/*.mjs', 'scripts/**/*.mjs', '*.mjs'],
     languageOptions: {
       globals: {
         process: 'readonly',

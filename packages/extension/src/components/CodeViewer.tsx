@@ -111,7 +111,10 @@ export function CodeViewer({
             <div className="rounded-md border border-zinc-800 bg-zinc-900/40 overflow-x-auto font-mono text-xs leading-5">
               {sourceLines.map((lineText, idx) => {
                 const lineNum = idx + 1;
-                const anns = annotationsByLocalLine.get(lineNum) ?? [];
+                const rawAnns = annotationsByLocalLine.get(lineNum) ?? [];
+                const anns = rawAnns.filter(
+                  (a, pos) => rawAnns.findIndex((x) => x.kind === a.kind && x.label === a.label) === pos
+                );
                 const primary =
                   anns.find((a) => a.kind === 'origin-unsafe') ??
                   anns.find((a) => a.kind === 'sink') ??
@@ -120,13 +123,15 @@ export function CodeViewer({
                 const rowClass = primary ? LINE_STYLE[primary.kind] : '';
 
                 return (
-                  <div key={lineNum} className={`flex items-start px-2 py-0.5 ${rowClass}`}>
-                    <span className="w-9 shrink-0 select-none text-right pr-3 text-zinc-600">
-                      {lineNum}
-                    </span>
-                    <pre className="flex-1 whitespace-pre text-zinc-200">{lineText || ' '}</pre>
+                  <div key={lineNum} className={`px-2 py-0.5 ${rowClass}`}>
+                    <div className="flex items-start">
+                      <span className="w-8 shrink-0 select-none text-right pr-3 text-zinc-600">
+                        {lineNum}
+                      </span>
+                      <pre className="flex-1 whitespace-pre-wrap break-words text-zinc-200">{lineText || ' '}</pre>
+                    </div>
                     {anns.length > 0 && (
-                      <div className="flex items-center gap-1 ml-2 shrink-0">
+                      <div className="pl-8 flex flex-wrap items-center gap-1 pt-0.5 pb-1">
                         {anns.map((a, aIdx) => (
                           <span
                             key={aIdx}

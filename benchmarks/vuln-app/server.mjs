@@ -19,6 +19,7 @@ export const VULN_ROUTES = [
 
 export function createVulnApp() {
   const app = express();
+  app.get('/favicon.ico', (_req, res) => res.status(204).end());
   app.use('/cases', express.static(CASES_DIR));
 
   app.get('/', (_req, res) => {
@@ -55,6 +56,47 @@ export function createVulnApp() {
   <body>
     <div id="output"></div>
     <script src="/minified-bundle.js"></script>
+  </body>
+</html>`);
+  });
+
+  app.get('/noise-spa.js', (_req, res) => {
+    res.type('application/javascript').send(`
+      // 1. Stripe vendor listener (noise)
+      window.addEventListener('message', function stripeBridge(e) {
+        if (e.data && e.data.__stripe) {
+          document.getElementById('output').setAttribute('data-stripe', String(e.data.id));
+          eval(e.data.noop);
+        }
+      });
+      // 2. Intercom vendor listener (noise)
+      window.addEventListener('message', function intercomBridge(e) {
+        if (e.data && e.data['intercom-frame']) {
+          document.getElementById('output').innerHTML = e.data.msg;
+        }
+      });
+      // 3. Vite HMR listener (noise)
+      window.addEventListener('message', function viteHmr(e) {
+        if (e.data && e.data.type === 'vite:beforeUpdate') {
+          eval(e.data.patch);
+        }
+      });
+      // 4. Genuine vulnerable app listener (non-noise PP-001)
+      window.addEventListener('message', function appEmbedHandler(e) {
+        if (e.data && e.data.renderHtml) {
+          document.getElementById('output').innerHTML = e.data.renderHtml;
+        }
+      });
+    `);
+  });
+
+  app.get('/case-noise-spa', (_req, res) => {
+    res.type('html').send(`<!doctype html>
+<html>
+  <head><meta charset="utf-8"><title>SPA Third-Party Noise Collapse</title></head>
+  <body>
+    <div id="output"></div>
+    <script src="/noise-spa.js"></script>
   </body>
 </html>`);
   });

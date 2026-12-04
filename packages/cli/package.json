@@ -1,9 +1,27 @@
 {
   "name": "@postprobe/cli",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Static repository scanner and SARIF 2.1.0 generator for postMessage security",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amramd/postprobe.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/amramd/postprobe#readme",
+  "bugs": {
+    "url": "https://github.com/amramd/postprobe/issues"
+  },
+  "keywords": [
+    "postmessage",
+    "security",
+    "cli",
+    "sarif",
+    "sast",
+    "appsec",
+    "github-action"
+  ],
   "bin": {
     "postprobe": "./dist/index.js"
   },
@@ -15,7 +33,7 @@
       "import": "./dist/index.js"
     }
   },
-  "files": ["dist", "action.yml"],
+  "files": ["dist", "action.yml", "README.md"],
   "scripts": {
     "build": "tsup src/index.ts --format esm --dts --clean",
     "typecheck": "tsc --noEmit",

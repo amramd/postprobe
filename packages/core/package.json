@@ -1,9 +1,28 @@
 {
   "name": "@postprobe/core",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "description": "Pure TypeScript AST-driven postMessage security analysis engine",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/amramd/postprobe.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/amramd/postprobe#readme",
+  "bugs": {
+    "url": "https://github.com/amramd/postprobe/issues"
+  },
+  "keywords": [
+    "postmessage",
+    "security",
+    "appsec",
+    "ast",
+    "sast",
+    "sarif",
+    "regexp-tree",
+    "acorn"
+  ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -14,7 +33,7 @@
       "require": "./dist/index.cjs"
     }
   },
-  "files": ["dist"],
+  "files": ["dist", "README.md"],
   "scripts": {
     "build": "tsup src/index.ts --format esm,cjs --dts --clean",
     "typecheck": "tsc --noEmit",

@@ -19,6 +19,7 @@ export const HARDENED_ROUTES = [
 
 export function createHardenedApp() {
   const app = express();
+  app.get('/favicon.ico', (_req, res) => res.status(204).end());
 
   app.use((_req, res, next) => {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');

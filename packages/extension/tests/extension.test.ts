@@ -172,4 +172,64 @@ describe('@postprobe/extension Playwright E2E against vuln-app & hardened-app', 
       await context.close();
     }
   });
+
+  it('collapses 3 noisy vendor listeners and shows badge count "1" for the real non-noise finding', async () => {
+    const noiseUserData = await mkdtemp(path.join(tmpdir(), 'postprobe-pw-noise-'));
+    const executablePath = resolveChromiumExecutable();
+    const context = await chromium.launchPersistentContext(noiseUserData, {
+      ...(executablePath ? { executablePath } : { channel: 'chromium' }),
+      headless: true,
+      args: [
+        '--headless=new',
+        '--no-sandbox',
+        `--disable-extensions-except=${EXTENSION_OUT_DIR}`,
+        `--load-extension=${EXTENSION_OUT_DIR}`,
+      ],
+    });
+
+    try {
+      let sw = context.serviceWorkers()[0];
+      if (!sw) {
+        sw = await context.waitForEvent('serviceworker', { timeout: 15000 });
+      }
+
+      const page = await context.newPage();
+      const pageErrors: string[] = [];
+      const consoleErrors: string[] = [];
+      page.on('pageerror', (err) => pageErrors.push(err.message));
+      page.on('console', (msg) => {
+        if (msg.type() === 'error') consoleErrors.push(msg.text());
+      });
+
+      await page.goto(`${vulnServer.url}/case-noise-spa`, { waitUntil: 'networkidle' });
+      await page.waitForTimeout(450);
+
+      const snapshot = await sw.evaluate(async () => {
+        const data = await chrome.storage.session.get('postprobe_tabs');
+        const allTabs = (data.postprobe_tabs as Record<string, TabSessionState>) ?? {};
+        const latestTab = Object.values(allTabs).sort((a, b) => b.updatedAt - a.updatedAt)[0];
+        if (!latestTab) return null;
+        const badgeText = await chrome.action.getBadgeText({ tabId: latestTab.tabId });
+        return {
+          badgeText,
+          totalListeners: latestTab.listeners.length,
+          noiseVendors: latestTab.listeners.filter((l) => l.noise.isNoise).map((l) => l.noise.vendor),
+          actionableFindings: latestTab.listeners
+            .filter((l) => !l.noise.isNoise)
+            .flatMap((l) => l.findings.map((f) => f.ruleId)),
+        };
+      });
+
+      expect(snapshot).not.toBeNull();
+      expect(snapshot?.totalListeners).toBe(4);
+      expect(snapshot?.noiseVendors).toHaveLength(3);
+      expect(snapshot?.actionableFindings).toEqual(['PP-001']);
+      expect(snapshot?.badgeText).toBe('1');
+      expect(pageErrors).toHaveLength(0);
+      expect(consoleErrors).toHaveLength(0);
+    } finally {
+      await context.close();
+      await rm(noiseUserData, { recursive: true, force: true });
+    }
+  });
 });

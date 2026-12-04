@@ -15,12 +15,22 @@ const searchQuery = ref('');
 const hideNoise = ref(true);
 const importOpen = ref(false);
 const settingsOpen = ref(false);
+const httpqlCopied = ref(false);
+const HTTPQL_EXCLUSION_FILTER = 'req.host.ne:"postprobe.caido.local"';
 const ingestConfig = ref<IngestConfig>({
   sentinelHost: 'postprobe.caido.local',
   sentinelPath: '/ingest',
   ingestToken: '',
 });
 const statusText = ref('Ready');
+
+async function copyHttpqlTip() {
+  await navigator.clipboard.writeText(HTTPQL_EXCLUSION_FILTER);
+  httpqlCopied.value = true;
+  setTimeout(() => {
+    httpqlCopied.value = false;
+  }, 1400);
+}
 
 async function loadListeners() {
   const rows = await props.caido.backend.listListeners();
@@ -147,6 +157,12 @@ async function handleImport(jsonText: string) {
         placeholder="X-PostProbe-Token (optional)"
       />
       <button class="pp-btn pp-btn-primary" @click="saveIngestConfig">Save Bridge</button>
+      <span class="pp-muted" style="margin-left: auto">
+        HTTP History Filter: <code>{{ HTTPQL_EXCLUSION_FILTER }}</code>
+      </span>
+      <button class="pp-btn" @click="copyHttpqlTip">
+        {{ httpqlCopied ? 'Copied!' : 'Copy HTTPQL' }}
+      </button>
     </div>
 
     <div class="pp-status-bar">

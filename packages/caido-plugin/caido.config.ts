@@ -5,10 +5,10 @@ export default defineConfig({
   id: 'postprobe',
   name: 'PostProbe',
   description: 'Deterministic AST-driven postMessage security auditing & JS bundle enrichment',
-  version: '0.1.0',
+  version: '1.0.0',
   author: {
     name: 'PostProbe Contributors',
-    url: 'https://github.com/postprobe/postprobe',
+    url: 'https://github.com/amramd/postprobe',
   },
   plugins: [
     {

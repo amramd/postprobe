@@ -1,6 +1,6 @@
 {
   "name": "postprobe",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Deterministic, AST-driven security auditing platform for JavaScript cross-window messaging (postMessage).",
   "license": "MIT",
@@ -16,7 +16,8 @@
     "format": "prettier --write \"**/*.{ts,tsx,js,mjs,cjs,vue,json,md,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,mjs,cjs,vue,json,md,yml,yaml}\"",
     "test": "turbo run test",
-    "test:benchmarks": "pnpm --filter @postprobe/benchmarks test"
+    "test:benchmarks": "pnpm --filter @postprobe/benchmarks test",
+    "package:release": "node scripts/package-release.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
