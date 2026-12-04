@@ -1,0 +1,48 @@
+name: 'PostProbe Security Scan'
+description: 'Deterministic AST-driven postMessage security scanner with SARIF 2.1.0 output'
+inputs:
+  path:
+    description: 'Target directory or file path to scan'
+    required: false
+    default: '.'
+  fail-on:
+    description: 'Fail threshold severity (critical, high, medium, low)'
+    required: false
+    default: 'high'
+  sarif-file:
+    description: 'Path to write SARIF 2.1.0 output'
+    required: false
+    default: 'postprobe.sarif'
+  ignore:
+    description: 'Space-separated glob patterns to ignore'
+    required: false
+    default: ''
+outputs:
+  sarif-path:
+    description: 'Generated SARIF file path'
+    value: ${{ steps.scan.outputs.sarif-path }}
+  findings-count:
+    description: 'Total findings detected'
+    value: ${{ steps.scan.outputs.findings-count }}
+runs:
+  using: 'composite'
+  steps:
+    - name: Run PostProbe scan
+      id: scan
+      shell: bash
+      run: |
+        set +e
+        IGNORE_ARGS=""
+        if [ -n "${{ inputs.ignore }}" ]; then
+          IGNORE_ARGS="--ignore ${{ inputs.ignore }}"
+        fi
+        node "${{ github.action_path }}/dist/index.js" scan "${{ inputs.path }}" \
+          --format sarif \
+          --output "${{ inputs.sarif-file }}" \
+          --fail-on "${{ inputs.fail-on }}" \
+          $IGNORE_ARGS
+        EXIT_CODE=$?
+        COUNT=$(node -e "const s=require('fs').readFileSync('${{ inputs.sarif-file }}','utf8');const j=JSON.parse(s);console.log(j.runs?.[0]?.results?.length ?? 0);")
+        echo "sarif-path=${{ inputs.sarif-file }}" >> "$GITHUB_OUTPUT"
+        echo "findings-count=$COUNT" >> "$GITHUB_OUTPUT"
+        exit $EXIT_CODE
