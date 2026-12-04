@@ -62,7 +62,7 @@ npx @postprobe/cli scan ./src \
 
 ### 3. GitHub Action (Code Scanning SARIF)
 
-See [`.github/workflows/postprobe-example.yml`](.github/workflows/postprobe-example.yml):
+Add the action to a GitHub Actions workflow in your repository:
 
 ```yaml
 - name: Run PostProbe Scan

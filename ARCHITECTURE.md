@@ -83,7 +83,7 @@
 
 ## Design Tradeoffs & Known Static-Analysis Limitations
 
-- **Intra-procedural vs. Whole-Program Taint:** `@postprobe/core` performs fast intra-procedural taint tracking from `event.data` to sinks plus targeted inter-procedural resolution for origin-validation helpers (`helper-resolver.ts`) across single files/bundles. Cross-file ES module imports (`import { isTrustedOrigin } from './security'`) are intentionally not resolved across module graphs in v0.1 to keep CLI scans deterministic and fast.
+- **Intra-procedural vs. Whole-Program Taint:** `@postprobe/core` performs fast intra-procedural taint tracking from `event.data` to sinks plus targeted inter-procedural resolution for origin-validation helpers (`helper-resolver.ts`) across single files/bundles. Cross-file ES module imports (`import { isTrustedOrigin } from './security'`) are intentionally not resolved across module graphs in v1.0 to keep CLI scans deterministic and fast.
 - **Dynamic Origin Expressions:** Origin checks computed via runtime-fetched remote config or opaque dynamic `RegExp(variable)` cannot be statically proved safe or unsafe; PostProbe reports lower confidence or requires helper/bundle context rather than guessing.
 - **Bound & Native Wrappers:** Functions wrapped prior to `document_start` or built-in C++ bindings appear as `[native code]` and are surfaced cleanly as unparseable rather than throwing parser errors.
 - **Bundled Minified Closures:** When `fn.toString()` captures a closure referencing module-scoped `ALLOWED_ORIGINS` or `checkOrigin()`, accurate resolution requires either the CLI's full-file AST or the extension/Caido background script's bundle fetch + source-map enrichment.

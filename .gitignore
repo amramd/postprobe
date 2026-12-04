@@ -10,4 +10,8 @@ release-artifacts/
 *.tsbuildinfo
 *.sarif
 *.zip
+*.tgz
+.env
+.env.*
+*.log
 .DS_Store
