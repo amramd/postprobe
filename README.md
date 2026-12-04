@@ -1,12 +1,12 @@
 # PostProbe
 
-[![CI](https://github.com/postprobe/postprobe/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/amramd/postprobe/actions/workflows/ci.yml/badge.svg)](https://github.com/amramd/postprobe/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
 [![TypeScript 5](https://img.shields.io/badge/TypeScript-5.9-blue.svg)](tsconfig.base.json)
 [![Benchmark Accuracy](https://img.shields.io/badge/Benchmark-9%2F9%20TP%20%7C%200%2F9%20FP-10b981.svg)](benchmarks/verify.test.ts)
 [![SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0-orange.svg)](packages/core/src/remediate/sarif.ts)
 
-<!-- TODO: Insert 15-second DevTools demo GIF here -->
+![PostProbe DevTools Workbench](docs/devtools-workbench.png)
 
 **PostProbe** is an open-source, deterministic, AST-driven security auditing platform for JavaScript cross-window messaging (`window.postMessage`, `MessagePort`, and iframe/popup boundaries).
 
@@ -46,12 +46,14 @@ pnpm test
 
 ### 2. CLI Static Repository Scanner
 
+![PostProbe CLI Output](docs/cli-scan.png)
+
 ```bash
 # Scan a repository and display a summary table
-pnpm --filter @postprobe/cli exec node dist/index.js scan ./src
+npx @postprobe/cli scan ./src
 
 # Emit SARIF 2.1.0, Vitest regression stubs, and fail CI on high/critical issues
-pnpm --filter @postprobe/cli exec node dist/index.js scan ./src \
+npx @postprobe/cli scan ./src \
   --format sarif \
   --output postprobe.sarif \
   --fail-on high \
@@ -64,7 +66,7 @@ See [`.github/workflows/postprobe-example.yml`](.github/workflows/postprobe-exam
 
 ```yaml
 - name: Run PostProbe Scan
-  uses: ./packages/cli
+  uses: amramd/postprobe/packages/cli@v1.0.0
   with:
     path: ./src
     fail-on: high
@@ -92,7 +94,13 @@ Load `packages/extension/.output/chrome-mv3` via `chrome://extensions` (Develope
 pnpm --filter @postprobe/caido-plugin build
 ```
 
-Install `packages/caido-plugin/dist/plugin_package.zip` in Caido Desktop → **Plugins → Install Package**. To stream live captures from the browser extension into Caido while browsing through Caido's proxy, enable the **Caido Bridge** in the extension popup targeting `http://postprobe.caido.local/ingest` (or import JSON directly in the Caido PostProbe tab).
+Install `packages/caido-plugin/dist/plugin_package.zip` (or `release-artifacts/postprobe-caido-plugin-v1.0.0.zip`) in Caido Desktop → **Plugins → Install Package**.
+
+To stream live captures from the browser extension into Caido while browsing through Caido's proxy, enable **Caido Bridge** in the extension popup targeting `http://postprobe.caido.local/ingest` (or import JSON directly in the Caido PostProbe tab). To keep sentinel ingest requests out of your Caido HTTP History table, apply this HTTPQL exclusion filter:
+
+```httpql
+req.host.ne:"postprobe.caido.local"
+```
 
 ---
 
