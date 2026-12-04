@@ -1,0 +1,45 @@
+name: PostProbe Security Scan
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  postprobe-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.9.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install & Build CLI
+        run: pnpm install --frozen-lockfile && pnpm --filter @postprobe/cli... build
+
+      - name: Run PostProbe Scan (SARIF 2.1.0)
+        uses: ./packages/cli
+        with:
+          path: ./src
+          fail-on: high
+          sarif-file: postprobe.sarif
+
+      - name: Upload SARIF to GitHub Code Scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: postprobe.sarif

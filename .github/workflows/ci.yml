@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.9.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium & system dependencies
+        run: pnpm --filter @postprobe/extension exec playwright install chromium --with-deps
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Build all packages (including Chrome & Firefox MV3)
+        run: pnpm build && pnpm --filter @postprobe/extension build:firefox
+
+      - name: Run Core, CLI & Caido plugin tests
+        run: |
+          pnpm --filter @postprobe/core test
+          pnpm --filter @postprobe/cli test
+          pnpm --filter @postprobe/caido-plugin test
+
+      - name: Run MV3 Extension E2E & 9/9 TP 0/9 FP Benchmark Gate
+        run: |
+          xvfb-run --auto-servernum pnpm --filter @postprobe/extension test
+          xvfb-run --auto-servernum pnpm --filter @postprobe/benchmarks test
