@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "allowJs": true,
+    "types": ["node"]
+  },
+  "include": ["verify.test.ts", "*.mjs", "vuln-app/*.mjs", "hardened-app/*.mjs"]
+}

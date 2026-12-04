@@ -1,0 +1,22 @@
+services:
+  vuln-app:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - ..:/app
+    command: node benchmarks/vuln-app/server.mjs
+    environment:
+      - PORT=4101
+    ports:
+      - "4101:4101"
+
+  hardened-app:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - ..:/app
+    command: node benchmarks/hardened-app/server.mjs
+    environment:
+      - PORT=4102
+    ports:
+      - "4102:4102"
