@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@postprobe/core": "workspace:*",
-    "vue": "^3.5.47"
+    "vue": "3.5.46"
   },
   "devDependencies": {
     "@caido/sdk-frontend": "0.60.0",
