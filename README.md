@@ -133,7 +133,6 @@ Tested across **4 real open-source codebases** (`excalidraw`, `hoppscotch`, `ope
 ## Documentation
 
 - [Architecture & Design Tradeoffs](ARCHITECTURE.md)
-- [Execution Plan](PLAN.md)
 - [Security Policy](SECURITY.md)
 - [Contributing Guide](CONTRIBUTING.md)
 - [MIT License](LICENSE)
