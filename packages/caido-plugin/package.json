@@ -1,0 +1,17 @@
+{
+  "name": "@postprobe/caido-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Official Caido plugin for PostProbe postMessage auditing and bundle enrichment",
+  "license": "MIT",
+  "scripts": {
+    "build": "caido-dev build",
+    "typecheck": "pnpm --filter @postprobe/caido-backend typecheck && pnpm --filter @postprobe/caido-frontend typecheck",
+    "test": "pnpm --filter @postprobe/caido-backend test"
+  },
+  "devDependencies": {
+    "@caido-community/dev": "0.1.7",
+    "typescript": "~5.9.3"
+  }
+}
