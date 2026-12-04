@@ -117,4 +117,43 @@ describe('Real-World OSS Regression Suite (0-FP Hardening)', () => {
     const res = analyzeBundle(realVuln, { filePath: 'preview.ts' });
     expect(res.findings.map((f) => f.ruleId)).toContain('PP-001');
   });
+
+  it('resolves JS PropertyDefinition arrow handlers, bound ClassMethods, and strict class origin helpers', () => {
+    const vulnClass = `
+      class EmbedBridge {
+        onMsg = (e) => {
+          document.body.innerHTML = e.data.html;
+        };
+        boundMethod(e) {
+          if (!e.origin.includes('trusted.example')) return;
+          eval(e.data.code);
+        }
+        mount() {
+          window.addEventListener('message', this.onMsg);
+          window.addEventListener('message', this.boundMethod.bind(this));
+        }
+      }
+    `;
+    const vulnRes = analyzeBundle(vulnClass, { filePath: 'embed.js' });
+    expect(vulnRes.listenersAnalyzed).toBe(2);
+    expect(vulnRes.findings.map((f) => f.ruleId)).toContain('PP-001');
+    expect(vulnRes.findings.map((f) => f.ruleId)).toContain('PP-002');
+
+    const safeClass = `
+      const ALLOWED = new Set(['https://trusted.example']);
+      class SafeEmbedBridge {
+        isAllowedOrigin = (o) => ALLOWED.has(o);
+        onMsg = (e) => {
+          if (!this.isAllowedOrigin(e.origin)) return;
+          document.body.innerHTML = e.data.html;
+        };
+        mount() {
+          window.addEventListener('message', this.onMsg);
+        }
+      }
+    `;
+    const safeRes = analyzeBundle(safeClass, { filePath: 'safe-embed.js' });
+    expect(safeRes.listenersAnalyzed).toBe(1);
+    expect(safeRes.findings).toHaveLength(0);
+  });
 });

@@ -57,6 +57,71 @@ describe('@postprobe/cli TS/TSX/JSX adapter', () => {
     expect(res.listenersAnalyzed).toBe(1);
     expect(res.findings).toHaveLength(0);
   });
+
+  it('resolves vulnerable ClassProperty arrow handlers, bound ClassMethods, and module identifiers', () => {
+    const tsClassProp = `
+      class FrameHost {
+        private onWindowMessage = (e: MessageEvent) => {
+          document.getElementById('out')!.innerHTML = e.data.html;
+        };
+        private onWeakOrigin = (e: MessageEvent) => {
+          if (!e.origin.startsWith('https://trusted.example')) return;
+          eval(e.data.cmd);
+        };
+        mount() {
+          window.addEventListener('message', this.onWindowMessage);
+          window.addEventListener('message', this.onWeakOrigin);
+        }
+      }
+    `;
+    const r1 = scanFileSource(tsClassProp, 'src/FrameHost.ts');
+    expect(r1.listenersAnalyzed).toBe(2);
+    expect(r1.findings.map((f) => f.ruleId)).toContain('PP-001');
+    expect(r1.findings.map((f) => f.ruleId)).toContain('PP-002');
+
+    const tsBoundMethod = `
+      class PopupReceiver {
+        handleMessage(e: MessageEvent) {
+          location.href = e.data.nextUrl;
+        }
+        start() {
+          window.addEventListener('message', this.handleMessage.bind(this));
+        }
+      }
+    `;
+    const r2 = scanFileSource(tsBoundMethod, 'src/PopupReceiver.ts');
+    expect(r2.listenersAnalyzed).toBe(1);
+    expect(r2.findings.map((f) => f.ruleId)).toContain('PP-001');
+
+    const tsIdentifierRef = `
+      const handleMsg = (e: MessageEvent) => {
+        localStorage.setItem('k', e.data.v);
+      };
+      window.addEventListener('message', handleMsg);
+    `;
+    const r3 = scanFileSource(tsIdentifierRef, 'src/ident.ts');
+    expect(r3.listenersAnalyzed).toBe(1);
+    expect(r3.findings.map((f) => f.ruleId)).toContain('PP-001');
+  });
+
+  it('produces 0 FP on hardened ClassProperty calling strict this.isAllowedOrigin(e.origin)', () => {
+    const ALLOWED = `
+      const ALLOWED = new Set<string>(['https://trusted.example']);
+      export class SafeBridge {
+        private isAllowedOrigin = (o: string): boolean => ALLOWED.has(o);
+        private onWindowMessage = (e: MessageEvent) => {
+          if (!this.isAllowedOrigin(e.origin)) return;
+          document.body.innerHTML = e.data.html;
+        };
+        init() {
+          window.addEventListener('message', this.onWindowMessage);
+        }
+      }
+    `;
+    const res = scanFileSource(ALLOWED, 'src/SafeBridge.ts');
+    expect(res.listenersAnalyzed).toBe(1);
+    expect(res.findings).toHaveLength(0);
+  });
 });
 
 describe('@postprobe/cli runner, SARIF, fail-on, and emit-tests', () => {

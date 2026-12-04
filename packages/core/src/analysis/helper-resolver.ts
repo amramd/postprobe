@@ -7,6 +7,7 @@ import type {
   Node as EstreeNode,
   Program,
   Property,
+  PropertyDefinition,
   VariableDeclarator,
 } from 'estree';
 import type {
@@ -130,6 +131,20 @@ function findFunctionDefinitionInProgram(
         isFunctionNode(md.value)
       ) {
         matched = md.value;
+        ctx.stop();
+      }
+      return;
+    }
+    if (node.type === 'PropertyDefinition' || (node as { type: string }).type === 'ClassProperty') {
+      const pd = node as PropertyDefinition;
+      if (
+        !pd.computed &&
+        pd.key.type === 'Identifier' &&
+        pd.key.name === name &&
+        pd.value &&
+        isFunctionNode(pd.value)
+      ) {
+        matched = pd.value;
         ctx.stop();
       }
       return;

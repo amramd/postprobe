@@ -1,12 +1,16 @@
 import type {
   AssignmentExpression,
   CallExpression,
+  ClassDeclaration,
+  ClassExpression,
   Expression,
   FunctionDeclaration,
   Identifier,
   MethodDefinition,
+  Node as EstreeNode,
   Program,
   Property,
+  PropertyDefinition,
   VariableDeclarator,
 } from 'estree';
 import type {
@@ -184,9 +188,9 @@ export function analyzeOutgoing(
   };
 }
 
-function findNamedFunctionInProgram(program: Program, name: string): FunctionNode | undefined {
+function findNamedFunctionInNode(root: EstreeNode, name: string): FunctionNode | undefined {
   let found: FunctionNode | undefined;
-  walkAst(program, (node, ctx) => {
+  walkAst(root, (node, ctx) => {
     if (found) {
       ctx.stop();
       return;
@@ -198,16 +202,45 @@ function findNamedFunctionInProgram(program: Program, name: string): FunctionNod
     }
     if (node.type === 'VariableDeclarator') {
       const decl = node as VariableDeclarator;
-      if (decl.id.type === 'Identifier' && decl.id.name === name && decl.init && isFunctionNode(decl.init)) {
-        found = decl.init;
-        ctx.stop();
-        return;
+      if (decl.id.type === 'Identifier' && decl.id.name === name && decl.init) {
+        if (isFunctionNode(decl.init)) {
+          found = decl.init;
+          ctx.stop();
+          return;
+        }
+        // Handle `const bound = handler.bind(this)`
+        if (
+          decl.init.type === 'CallExpression' &&
+          decl.init.callee.type === 'MemberExpression' &&
+          getMemberPropName(decl.init.callee) === 'bind'
+        ) {
+          const inner = resolveHandlerExpression(decl.init.callee.object as Expression, root);
+          if (inner) {
+            found = inner;
+            ctx.stop();
+            return;
+          }
+        }
       }
     }
     if (node.type === 'MethodDefinition') {
       const md = node as MethodDefinition;
       if (!md.computed && md.key.type === 'Identifier' && md.key.name === name && isFunctionNode(md.value)) {
         found = md.value;
+        ctx.stop();
+        return;
+      }
+    }
+    if (node.type === 'PropertyDefinition' || (node as { type: string }).type === 'ClassProperty') {
+      const pd = node as PropertyDefinition;
+      if (
+        !pd.computed &&
+        pd.key.type === 'Identifier' &&
+        pd.key.name === name &&
+        pd.value &&
+        isFunctionNode(pd.value)
+      ) {
+        found = pd.value;
         ctx.stop();
         return;
       }
@@ -392,22 +425,40 @@ function isWindowPostMessageTarget(
   return !isWorkerCtx;
 }
 
-function resolveHandlerExpression(expr: Expression, program: Program): FunctionNode | undefined {
+function findEnclosingClass(ancestors: EstreeNode[]): ClassDeclaration | ClassExpression | undefined {
+  for (let i = ancestors.length - 1; i >= 0; i--) {
+    const anc = ancestors[i];
+    if (anc && (anc.type === 'ClassDeclaration' || anc.type === 'ClassExpression')) {
+      return anc as ClassDeclaration | ClassExpression;
+    }
+  }
+  return undefined;
+}
+
+function resolveHandlerExpression(
+  expr: Expression,
+  program: EstreeNode,
+  enclosingClass?: ClassDeclaration | ClassExpression
+): FunctionNode | undefined {
   if (isFunctionNode(expr)) return expr;
   if (expr.type === 'Identifier') {
-    return findNamedFunctionInProgram(program, (expr as Identifier).name);
+    return findNamedFunctionInNode(program, (expr as Identifier).name);
   }
   if (
     expr.type === 'CallExpression' &&
     expr.callee.type === 'MemberExpression' &&
     getMemberPropName(expr.callee) === 'bind'
   ) {
-    return resolveHandlerExpression(expr.callee.object as Expression, program);
+    return resolveHandlerExpression(expr.callee.object as Expression, program, enclosingClass);
   }
   if (expr.type === 'MemberExpression') {
     const propName = getMemberPropName(expr);
     if (propName) {
-      return findNamedFunctionInProgram(program, propName);
+      if (expr.object.type === 'ThisExpression' && enclosingClass) {
+        const classMatch = findNamedFunctionInNode(enclosingClass, propName);
+        if (classMatch) return classMatch;
+      }
+      return findNamedFunctionInNode(program, propName);
     }
   }
   return undefined;
@@ -446,7 +497,8 @@ export function analyzeBundle(
   const discoveredHandlers: Array<{ fnNode: FunctionNode; snippetSource: string }> = [];
   const seenNodes = new Set<FunctionNode>();
 
-  walkAst(program, (node) => {
+  walkAst(program, (node, walkCtx) => {
+    const enclosingClass = findEnclosingClass(walkCtx.ancestors);
     // 1. *.addEventListener('message', handler)
     if (node.type === 'CallExpression') {
       const call = node as CallExpression;
@@ -470,7 +522,7 @@ export function analyzeBundle(
         if (!isWindowPostMessageTarget(receiverExpr, nonWindowReceivers, isWorkerCtx)) {
           return;
         }
-        const fn = resolveHandlerExpression(call.arguments[1] as Expression, program);
+        const fn = resolveHandlerExpression(call.arguments[1] as Expression, program, enclosingClass);
         if (fn && !seenNodes.has(fn)) {
           seenNodes.add(fn);
           discoveredHandlers.push({
@@ -497,7 +549,7 @@ export function analyzeBundle(
         if (!isWindowPostMessageTarget(receiverExpr, nonWindowReceivers, isWorkerCtx)) {
           return;
         }
-        const fn = resolveHandlerExpression(assign.right, program);
+        const fn = resolveHandlerExpression(assign.right, program, enclosingClass);
         if (fn && !seenNodes.has(fn)) {
           seenNodes.add(fn);
           discoveredHandlers.push({

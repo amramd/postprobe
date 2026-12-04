@@ -166,6 +166,19 @@ export function normalizeBabelAstToEstree(input: unknown): unknown {
     };
   }
 
+  if (nodeType === 'ClassProperty' || nodeType === 'PropertyDefinition') {
+    return {
+      type: 'PropertyDefinition',
+      computed: Boolean(input.computed),
+      static: Boolean(input.static),
+      key: normalizeBabelAstToEstree(input.key),
+      value: input.value ? normalizeBabelAstToEstree(input.value) : null,
+      start: input.start,
+      end: input.end,
+      loc: input.loc,
+    };
+  }
+
   if (nodeType === 'OptionalMemberExpression') {
     return {
       type: 'MemberExpression',
