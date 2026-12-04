@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.output/
+.wxt/
+.turbo/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+*.sarif
+*.zip
+.DS_Store

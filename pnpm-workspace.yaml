@@ -1,0 +1,8 @@
+packages:
+  - "packages/*"
+  - "packages/caido-plugin/packages/*"
+  - "benchmarks"
+
+allowBuilds:
+  esbuild: true
+  sharp: true
